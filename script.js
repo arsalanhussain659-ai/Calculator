@@ -1,5 +1,10 @@
 let display = document.getElementById("display");
+
 function append(value){
+    // Clear error state when user starts typing after error
+    if(display.value === "Error"){
+        display.value = "";
+    }
 
     if(
         display.value === "" &&
@@ -17,12 +22,19 @@ function append(value){
         display.value =
             display.value.slice(0,-1) + value;
     }
-
     else{
+        // Prevent multiple decimals in a number
+        if(value === "."){
+            // Extract the current number being entered
+            const currentNumber = display.value.split(/[\+\-\*\/]/).pop();
+            if(currentNumber.includes(".")){
+                return; // Don't add another decimal
+            }
+        }
         display.value += value;
     }
-
 }
+
 function clearDisplay(){
     display.value = "";
 }
@@ -38,6 +50,7 @@ function calculate(){
     }
 
 }
+
 document.addEventListener("keydown", function(event){
 
     const key = event.key;
@@ -65,28 +78,57 @@ document.addEventListener("keydown", function(event){
         clearDisplay();
     }
 
+    // Add keyboard support for percentage and sign toggle
+    if(key === "%"){
+        percentage();
+    }
+
+    // Handle +/- key (often represented as '_' or Shift+-)
+    if(key === "_" || (event.shiftKey && key === "-")){
+        toggleSign();
+    }
+
 });
+
 function percentage(){
 
-    if(display.value !== ""){
+    if(display.value !== "" && display.value !== "Error"){
+        // Only apply if not ending with an operator
+        if(display.value.search(/[\+\-\*\/]$/) === -1){
+            // Split by operators and get last number
+            const parts = display.value.split(/[\+\-\*\/]/);
+            const lastNumber = parts[parts.length - 1];
 
-        display.value = parseFloat(display.value) / 100;
-
+            if(lastNumber !== ""){
+                const percentageValue = parseFloat(lastNumber) / 100;
+                // Replace last number with its percentage
+                display.value = display.value.substring(0, display.value.lastIndexOf(lastNumber)) + percentageValue;
+            }
+        }
     }
 
 }
+
 function toggleSign(){
 
-    if(display.value.startsWith("-")){
+    if(display.value !== "" && display.value !== "Error"){
+        // Only toggle if not ending with operator
+        if(display.value.search(/[\+\-\*\/]$/) === -1){
+            // Split by operators and get last number
+            const parts = display.value.split(/[\+\-\*\/]/);
+            const lastNumber = parts[parts.length - 1];
+            const expressionWithoutLast = display.value.substring(0, display.value.lastIndexOf(lastNumber));
 
-        display.value = display.value.substring(1);
-
-    }
-
-    else{
-
-        display.value = "-" + display.value;
-
+            if(lastNumber !== ""){
+                let toggledNumber;
+                if(lastNumber.startsWith("-")){
+                    toggledNumber = lastNumber.substring(1);
+                } else {
+                    toggledNumber = "-" + lastNumber;
+                }
+                display.value = expressionWithoutLast + toggledNumber;
+            }
+        }
     }
 
 }
